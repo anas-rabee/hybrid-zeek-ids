@@ -3,7 +3,37 @@
 A hybrid intrusion detection system built on Zeek, Deep Isolation Forest (DIF) and a rule-based attack classifier. Graduation project, Cyber Security Engineering, UCAS (Gaza), 2026.
 
 ![Architecture](images/architecture.png)
+## Overview
 
+Traditional intrusion detection systems rely on predefined signatures: they recognize attacks they have already been told about, and stay silent on anything new. This project takes a different approach. It **learns what normal traffic looks like on a network, then flags activity that deviates from that baseline**, and only then explains what the deviation most likely is.
+
+The system combines three layers:
+
+- **Zeek** turns raw traffic into structured, protocol-aware logs (conn, http, dns, ssh, files).
+- **Deep Isolation Forest (DIF)** models normal behavior and assigns each record an anomaly score. Records above a learned threshold are flagged.
+- **A rule-based classifier** labels flagged activity (SQL Injection, XSS, Directory Traversal, DoS/Flood, Port Scan, SSH Brute Force, or Unknown) and produces an incident report with confidence, severity, supporting evidence, and a recommended response.
+
+An automated evaluation tool then compares detections against a recorded ground truth and reports TP, TN, FP, FN, Accuracy, Precision, Recall and F1-Score.
+
+### What makes it different
+
+| | Traditional signature-based IDS | This project |
+|---|---|---|
+| Detection basis | Known attack signatures | Deviation from learned normal behavior |
+| Unseen / unknown attacks | Usually missed | Can be flagged as anomalies |
+| Maintenance | Constant signature updates | Retrain on new normal traffic |
+| Output | Alert for a matched rule | Anomaly score + attack type + confidence + evidence |
+| Explainability | Rule ID | Human-readable incident report with recommended action |
+| Validation | Often ad hoc | Built-in ground-truth recorder and metrics report |
+
+Two design choices stand out:
+
+1. **Detection and classification are separate stages.** The anomaly model decides *whether* something is abnormal; the rule module decides *what* it is. A new attack can still be detected even if no rule matches it yet (it is reported as Unknown Attack).
+2. **One model per log type.** HTTP, DNS, SSH and connection records behave very differently, so each is modeled separately on its own normal baseline.
+
+### Honest scope
+
+This is a research prototype evaluated in an isolated lab. Anomaly detection depends on the quality of the normal training traffic, attack classification depends on rule coverage, and simultaneous high-volume attacks can blur overlapping behaviors. Results should be read as scenario-specific, not as a general benchmark.
 ## How it works
 1. Zeek monitors traffic and produces conn/http/dns/ssh/files logs.
 2. `features_zeek_all.py` converts each record into a 64-value feature vector.

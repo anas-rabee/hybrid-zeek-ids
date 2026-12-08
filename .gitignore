@@ -1,0 +1,6 @@
+﻿zeek_models/
+ids_reports/
+*.pkl
+*.log
+*.pcap
+__pycache__/
